@@ -1,0 +1,1 @@
+export type DailyStat = { stat_date: string; focus_seconds: number; completed_sessions: number };
