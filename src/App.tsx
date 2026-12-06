@@ -5,6 +5,7 @@ import { BookOpen, Coffee, Moon, Pause, Play, RotateCcw, Sparkles, Sun, UserRoun
 import { supabase } from "./lib/supabase";
 import LoginCard from "./components/auth/LoginCard";
 import { enablePushNotifications } from "./lib/push";
+import StudyPlayer from "./components/player/StudyPlayer";
 type Mode = "focus" | "break";
 type Status = "idle" | "running" | "paused";
 const storageKey = "focusflow.timer.v4";
@@ -89,6 +90,7 @@ export default function App() {
       {user&&<button className="notify-button" onClick={()=>void enableNotifications()}>🔔 নোটিফিকেশন চালু করো</button>}
     </article>
     <aside><div className="glass quote"><span className="eyebrow">TODAY'S REMINDER</span><h2>একবারে একটি কাজ।</h2><p>মনোযোগ ছড়িয়ে না দিয়ে, নিজের গতিতে এগিয়ে চলো।</p></div><div className="glass goal"><small>তোমার আজকের লক্ষ্য</small><strong>০ <em>/ ৪ সেশন</em></strong><div className="bar"><i/></div><p>প্রথম সেশন শুরু করলেই অগ্রগতি দেখা যাবে।</p></div><div className="mini">✧ <span><b>২৫ মিনিট ফোকাস</b><small>৫ মিনিট বিরতি</small></span></div></aside></section>
+    <StudyPlayer/>
     <footer>FOCUSFLOW ULTRA · BUILT FOR DEEP WORK</footer>
     <AnimatePresence>{toast&&<motion.div className="toast" role="status" initial={{opacity:0,y:15}} animate={{opacity:1,y:0}} exit={{opacity:0}}>{toast}</motion.div>}</AnimatePresence>
     {showLogin&&<LoginCard onClose={()=>setShowLogin(false)}/>}
