@@ -19,6 +19,7 @@ export default function App() {
   const [toast,setToast]=useState("");
   const [user,setUser]=useState<User|null>(null);
   const [showLogin,setShowLogin]=useState(false);
+  const [sessionId,setSessionId]=useState<string|null>(null);
   const completionHandled=useRef(false);
   useEffect(()=>{
     try { const raw=localStorage.getItem(storageKey); if(raw){const s=JSON.parse(raw) as Saved;if(s.mode)setMode(s.mode);if(typeof s.duration==="number"&&s.duration>0)setDuration(s.duration);if(typeof s.left==="number"&&s.left>=0)setLeft(s.left);if(typeof s.subject==="string")setSubject(s.subject);} } catch { /* storage unavailable */ }
@@ -42,8 +43,10 @@ export default function App() {
     if(mode==="focus"){
       setToast("দারুণ! ফোকাস সেশন শেষ হয়েছে। ৫ মিনিট বিরতি নাও।");
       if(supabase&&user){
-        const endedAt=new Date().toISOString();
-        void supabase.from("ff_sessions").insert({user_id:user.id,session_type:"focus",subject,planned_seconds:duration,focus_seconds:duration,started_at:new Date(Date.now()-duration*1000).toISOString(),ended_at:endedAt,completed:true}).then(({error})=>{if(error)setToast("সেশন শেষ হয়েছে, তবে ক্লাউডে সেভ হয়নি। পরে আবার চেষ্টা করো।");});
+        if(sessionId){
+          void supabase.functions.invoke("session-end",{body:{sessionId,focusSeconds:duration,completed:true}}).then(({error})=>{if(error)setToast("সেশন শেষ হয়েছে, তবে ক্লাউড সিঙ্কে সমস্যা হয়েছে।");});
+        }
+        setSessionId(null);
         void supabase.auth.getSession().then(({data})=>{const accessToken=data.session?.access_token;if(!accessToken)return;return fetch("/api/push/send",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},body:JSON.stringify({title:"FocusFlow",body:"তোমার ফোকাস সেশন শেষ হয়েছে। ৫ মিনিট বিরতি নাও।",url:"/"})});}).catch(()=>{/* push is optional; session remains saved */});
       }
       setMode("break");setDuration(300);setLeft(300);
@@ -51,12 +54,20 @@ export default function App() {
       setToast("বিরতি শেষ। আবার মনোযোগে ফিরি!");
       setMode("focus");setDuration(1500);setLeft(1500);
     }
-  },[left,status,mode,duration,subject,user]);
+  },[left,status,mode,duration,subject,user,sessionId]);
   useEffect(()=>{if(!toast)return;const id=window.setTimeout(()=>setToast(""),5000);return()=>window.clearTimeout(id)},[toast]);
   const progress=duration>0?1-left/duration:0;
   const format=(seconds:number)=>`${String(Math.floor(seconds/60)).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`;
   function choose(minutes:number){const seconds=Math.min(10800,Math.max(60,Math.round(minutes*60)));completionHandled.current=false;setDuration(seconds);setLeft(seconds);setStatus("idle");}
-  function toggle(){if(status==="running"){setStatus("paused");return;}completionHandled.current=false;setStatus("running");}
+  async function toggle(){
+    if(status==="running"){setStatus("paused");return;}
+    if(status==="idle"&&mode==="focus"&&supabase&&user){
+      const {data,error}=await supabase.functions.invoke("session-start",{body:{plannedSeconds:duration,subject}});
+      if(error){setToast("ক্লাউড সেশন শুরু হয়নি; লোকাল টাইমার চালু থাকছে।");}
+      else if(data&&typeof data.sessionId==="string"){setSessionId(data.sessionId);}
+    }
+    completionHandled.current=false;setStatus("running");
+  }
   function reset(){completionHandled.current=false;setLeft(duration);setStatus("idle");}
   async function signOut(){if(!supabase)return;const {error}=await supabase.auth.signOut();if(error)setToast("সাইন আউট করা যায়নি। আবার চেষ্টা করো।");}
   async function enableNotifications(){if(!user){setShowLogin(true);return;}try{await enablePushNotifications(user.id);setToast("নোটিফিকেশন চালু হয়েছে।");}catch(error){setToast(error instanceof Error?error.message:"নোটিফিকেশন চালু করা যায়নি।");}}
