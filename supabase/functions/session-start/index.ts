@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { requestSchema } from "./schemas.ts";
 type ApiError = { error: { code: string; message: string } }; type SessionRow = { focus_seconds: number; ended_at: string | null; completed: boolean };
-const allowedOrigins = (Deno.env.get("ALLOWED_ORIGIN") ?? "https://focusflow-ultra-cz6kmbbwj-studytube.vercel.app,http://localhost:5173").split(",").map((v) => v.trim());
+const allowedOrigins = (Deno.env.get("ALLOWED_ORIGIN") ?? "https://focusflow-ultra-studytube.vercel.app,https://focusflow-ultra-git-build-focusflow-v4-studytube.vercel.app,https://focusflow-ultra-cz6kmbbwj-studytube.vercel.app,https://focusflow-ultra-gfkgwovxq-studytube.vercel.app,http://localhost:5173").split(",").map((v) => v.trim());
 function cors(origin: string | null): HeadersInit { return { "Access-Control-Allow-Origin": origin && allowedOrigins.includes(origin) ? origin : allowedOrigins[0], "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin", "Content-Type": "application/json" }; }
 function error(status: number, code: string, message: string, headers: HeadersInit): Response { const body: ApiError = { error: { code, message } }; return new Response(JSON.stringify(body), { status, headers }); }
 Deno.serve(async (request: Request): Promise<Response> => {
