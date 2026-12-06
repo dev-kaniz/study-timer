@@ -24,7 +24,7 @@ export function useRealtimeSession(userId: string | null, state: TimerSyncState,
   useEffect(() => { callbackRef.current = onRemote; }, [onRemote]);
   useEffect(() => {
     if (!supabase || !userId) { channelRef.current = null; setDeviceCount(1); return; }
-    const channel = supabase.channel("ff-user-" + userId, { config: { presence: { key: deviceId } } });
+    const channel = supabase.channel("ff-user-" + userId, { config: { private: true, presence: { key: deviceId } } });
     channel.on("broadcast", { event: "timer-state" }, (message) => {
       if (!isRemotePayload(message.payload) || message.payload.deviceId === deviceId) return;
       skipBroadcast.current = true;
