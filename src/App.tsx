@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { BookOpen, Coffee, Moon, Pause, Play, RotateCcw, Sparkles, Sun, UserRound } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import LoginCard from "./components/auth/LoginCard";
+import { enablePushNotifications } from "./lib/push";
 type Mode = "focus" | "break";
 type Status = "idle" | "running" | "paused";
 const storageKey = "focusflow.timer.v4";
@@ -57,6 +58,7 @@ export default function App() {
   function toggle(){if(status==="running"){setStatus("paused");return;}completionHandled.current=false;setStatus("running");}
   function reset(){completionHandled.current=false;setLeft(duration);setStatus("idle");}
   async function signOut(){if(!supabase)return;const {error}=await supabase.auth.signOut();if(error)setToast("সাইন আউট করা যায়নি। আবার চেষ্টা করো।");}
+  async function enableNotifications(){if(!user){setShowLogin(true);return;}try{await enablePushNotifications(user.id);setToast("নোটিফিকেশন চালু হয়েছে।");}catch(error){setToast(error instanceof Error?error.message:"নোটিফিকেশন চালু করা যায়নি।");}}
   return <main className={dark?"app dark":"app light"}>
     <div className="glow glow-a"/><div className="glow glow-b"/>
     <header><a className="brand" href="/" aria-label="FocusFlow home"><span className="brand-icon"><Sparkles size={19}/></span>FocusFlow <b>ULTRA</b></a>
@@ -72,6 +74,7 @@ export default function App() {
       <label className="subject-label" htmlFor="subject">আজ কী পড়বে?</label><input id="subject" value={subject} maxLength={80} onChange={e=>setSubject(e.target.value)} placeholder="যেমন: গণিত — অধ্যায় ৩"/>
       <div className="actions"><button className="primary" onClick={toggle}>{status==="running"?<><Pause size={17}/> বিরতি নাও</>:<><Play size={17}/> {status==="paused"?"আবার শুরু":"শুরু করো"}</>}</button><button className="secondary" onClick={reset}><RotateCcw size={16}/> রিসেট</button></div>
       <div className="foot">✓ অগ্রগতি এই ডিভাইসে সংরক্ষিত <span>{user?"☁ ক্লাউড সিঙ্ক চালু":supabase?"◉ অতিথি মোড":"◉ লোকাল মোড"}</span></div>
+      {user&&<button className="notify-button" onClick={()=>void enableNotifications()}>🔔 নোটিফিকেশন চালু করো</button>}
     </article>
     <aside><div className="glass quote"><span className="eyebrow">TODAY'S REMINDER</span><h2>একবারে একটি কাজ।</h2><p>মনোযোগ ছড়িয়ে না দিয়ে, নিজের গতিতে এগিয়ে চলো।</p></div><div className="glass goal"><small>তোমার আজকের লক্ষ্য</small><strong>০ <em>/ ৪ সেশন</em></strong><div className="bar"><i/></div><p>প্রথম সেশন শুরু করলেই অগ্রগতি দেখা যাবে।</p></div><div className="mini">✧ <span><b>২৫ মিনিট ফোকাস</b><small>৫ মিনিট বিরতি</small></span></div></aside></section>
     <footer>FOCUSFLOW ULTRA · BUILT FOR DEEP WORK</footer>
