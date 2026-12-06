@@ -1,0 +1,2 @@
+import {z} from "npm:zod@3.24.2";
+export const requestSchema=z.object({playlistId:z.string().regex(/^[A-Za-z0-9_-]{10,80}$/),pageToken:z.string().max(500).optional(),maxResults:z.number().int().min(1).max(50).default(50)}).strict();
