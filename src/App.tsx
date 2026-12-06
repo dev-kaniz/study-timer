@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { AnimatePresence, motion } from "framer-motion";
 import { BookOpen, Coffee, Moon, Pause, Play, RotateCcw, Sparkles, Sun, UserRound } from "lucide-react";
@@ -7,6 +7,7 @@ import LoginCard from "./components/auth/LoginCard";
 import { enablePushNotifications } from "./lib/push";
 import StudyPlayer from "./components/player/StudyPlayer";
 import StatsPanel from "./components/stats/StatsPanel";
+import { useRealtimeSession } from "./hooks/useRealtimeSession";
 type Mode = "focus" | "break";
 type Status = "idle" | "running" | "paused";
 const storageKey = "focusflow.timer.v4";
@@ -25,6 +26,10 @@ export default function App() {
   const [showLogin,setShowLogin]=useState(false);
   const [sessionId,setSessionId]=useState<string|null>(null);
   const completionHandled=useRef(false);
+  const timerSyncState=useMemo(()=>({mode,status,duration,remaining:left,subject}),[mode,status,duration,left,subject]);
+  const {deviceCount}=useRealtimeSession(user?.id??null,timerSyncState,(remote)=>{
+    setMode(remote.mode);setStatus(remote.status);setDuration(remote.duration);setLeft(remote.remaining);setSubject(remote.subject);
+  });
   useEffect(()=>{
     try { const raw=localStorage.getItem(storageKey); if(raw){const s=JSON.parse(raw) as Saved;if(s.mode)setMode(s.mode);if(typeof s.duration==="number"&&s.duration>0)setDuration(s.duration);if(typeof s.left==="number"&&s.left>=0)setLeft(s.left);if(typeof s.subject==="string")setSubject(s.subject);} } catch { /* storage unavailable */ }
   },[]);
@@ -120,7 +125,7 @@ export default function App() {
       <div className="custom-time"><label htmlFor="custom-minutes">নিজের সময়</label><input id="custom-minutes" type="number" min="0" max="180" value={customMinutes} onChange={e=>setCustomMinutes(e.target.value)}/><span>:</span><input aria-label="সেকেন্ড" type="number" min="0" max="59" value={customSeconds} onChange={e=>setCustomSeconds(e.target.value)}/><button onClick={()=>{setMode("focus");choose((Number(customMinutes)||0)+(Math.min(59,Math.max(0,Number(customSeconds)||0))/60));}}>সেট</button></div>
       <label className="subject-label" htmlFor="subject">আজ কী পড়বে?</label><input id="subject" value={subject} maxLength={80} onChange={e=>setSubject(e.target.value)} placeholder="যেমন: গণিত — অধ্যায় ৩"/>
       <div className="actions"><button className="primary" onClick={toggle}>{status==="running"?<><Pause size={17}/> বিরতি নাও</>:<><Play size={17}/> {status==="paused"?"আবার শুরু":"শুরু করো"}</>}</button><button className="secondary" onClick={reset}><RotateCcw size={16}/> রিসেট</button></div>
-      <div className="foot">✓ অগ্রগতি এই ডিভাইসে সংরক্ষিত <span>{user?"☁ ক্লাউড সিঙ্ক চালু":supabase?"◉ অতিথি মোড":"◉ লোকাল মোড"}</span></div>
+      <div className="foot">✓ অগ্রগতি এই ডিভাইসে সংরক্ষিত <span>{user?"☁ ক্লাউড সিঙ্ক · "+deviceCount+" ডিভাইস":supabase?"◉ অতিথি মোড":"◉ লোকাল মোড"}</span></div>
       {user&&<button className="notify-button" onClick={()=>void enableNotifications()}>🔔 নোটিফিকেশন চালু করো</button>}
     </article>
     <aside><div className="glass quote"><span className="eyebrow">TODAY'S REMINDER</span><h2>একবারে একটি কাজ।</h2><p>মনোযোগ ছড়িয়ে না দিয়ে, নিজের গতিতে এগিয়ে চলো।</p></div><div className="glass goal"><small>তোমার আজকের লক্ষ্য</small><strong>০ <em>/ ৪ সেশন</em></strong><div className="bar"><i/></div><p>প্রথম সেশন শুরু করলেই অগ্রগতি দেখা যাবে।</p></div><div className="mini">✧ <span><b>২৫ মিনিট ফোকাস</b><small>৫ মিনিট বিরতি</small></span></div></aside></section>
