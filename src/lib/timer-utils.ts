@@ -1,0 +1,3 @@
+export function clampDurationSeconds(seconds:number):number{return Math.min(10800,Math.max(60,Math.floor(seconds)));}
+export function formatDuration(seconds:number):string{const safe=Math.max(0,Math.floor(seconds));return `${String(Math.floor(safe/60)).padStart(2,"0")}:${String(safe%60).padStart(2,"0")}`;}
+export function progressRatio(duration:number,remaining:number):number{return duration>0?Math.min(1,Math.max(0,(duration-remaining)/duration)):0;}
