@@ -1,0 +1,1 @@
+export type YouTubeSearchPage={items:unknown[];nextPageToken?:string};
