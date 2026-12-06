@@ -1,23 +1,81 @@
-import {useEffect,useState} from "react";
-import {AnimatePresence,motion} from "framer-motion";
-import {BookOpen,Coffee,Moon,Pause,Play,RotateCcw,Sparkles,Sun} from "lucide-react";
-import {supabase} from "./lib/supabase";
-type Mode="focus"|"break"; type Status="idle"|"running"|"paused";
-const key="focusflow.timer.v4";
-export default function App(){
- const [mode,setMode]=useState<Mode>("focus"); const [status,setStatus]=useState<Status>("idle"); const [duration,setDuration]=useState(1500); const [left,setLeft]=useState(1500); const [subject,setSubject]=useState(""); const [dark,setDark]=useState(true); const [toast,setToast]=useState("");
- useEffect(()=>{try{const raw=localStorage.getItem(key);if(raw){const s=JSON.parse(raw) as {mode?:Mode;duration?:number;left?:number;subject?:string};if(s.mode)setMode(s.mode);if(typeof s.duration==="number"&&s.duration>0)setDuration(s.duration);if(typeof s.left==="number"&&s.left>=0)setLeft(s.left);if(typeof s.subject==="string")setSubject(s.subject)}}catch{/* storage may be unavailable */}},[]);
- useEffect(()=>{try{localStorage.setItem(key,JSON.stringify({mode,duration,left,subject}))}catch{/* storage may be unavailable */}},[mode,duration,left,subject]);
- useEffect(()=>{if(status!=="running")return;const id=window.setInterval(()=>setLeft(v=>{if(v<=1){setStatus("idle");setToast(mode==="focus"?"দারুণ! ফোকাস সেশন শেষ হয়েছে।":"বিরতি শেষ। আবার শুরু করি!");return 0}return v-1}),1000);return()=>window.clearInterval(id)},[status,mode]);
- useEffect(()=>{if(!toast)return;const id=window.setTimeout(()=>setToast(""),4000);return()=>window.clearTimeout(id)},[toast]);
- const progress=duration?1-left/duration:0;const fmt=(n:number)=>`${String(Math.floor(n/60)).padStart(2,"0")}:${String(n%60).padStart(2,"0")}`;
- const pick=(mins:number)=>{const s=Math.min(10800,Math.max(60,mins*60));setDuration(s);setLeft(s);setStatus("idle")};
- const reset=()=>{setLeft(duration);setStatus("idle")};
- return <main className={dark?"app dark":"app light"}><div className="glow glow-a"/><div className="glow glow-b"/><header><a className="brand" href="/"><span className="brand-icon"><Sparkles size={19}/></span>FocusFlow <b>ULTRA</b></a><div className="right"><span className="guest">● অতিথি মোড · অফলাইনেও চলে</span><button className="icon" aria-label="থিম পরিবর্তন" onClick={()=>setDark(v=>!v)}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button></div></header>
- <section className="intro"><span className="eyebrow">✦ YOUR PERSONAL STUDY SPACE</span><h1>নিজের ছন্দে পড়ো,<br/>মনোযোগ ধরে রাখো</h1><p>আজকের ছোট্ট অগ্রগতিই আগামীকালের বড় সাফল্য।</p></section>
- <section className="layout"><article className="timer glass"><div className="switch"><button className={mode==="focus"?"chosen":""} onClick={()=>{setMode("focus");pick(25)}}><BookOpen size={15}/> ফোকাস</button><button className={mode==="break"?"chosen":""} onClick={()=>{setMode("break");pick(5)}}><Coffee size={15}/> বিরতি</button></div>
- <div className="dial"><svg viewBox="0 0 260 260" aria-label={`সময় বাকি ${fmt(left)}`}><circle className="track" cx="130" cy="130" r="112"/><circle className="progress" cx="130" cy="130" r="112" strokeDasharray={703.7} strokeDashoffset={703.7*(1-progress)}/><circle className="tip" cx="130" cy="18" r="5"/></svg><div className="readout"><small>{mode==="focus"?"এখন মনোযোগের সময়":"একটু বিশ্রাম নাও"}</small><strong>{fmt(left)}</strong><span>{status==="running"?"চলছে":status==="paused"?"বিরতিতে":"প্রস্তুত"}</span></div></div>
- <div className="presets">{[15,25,45,60].map(n=><button key={n} className={duration===n*60?"active":""} onClick={()=>pick(n)}>{n} মিনিট</button>)}</div><label className="subject-label" htmlFor="subject">আজ কী পড়বে?</label><input id="subject" value={subject} maxLength={80} onChange={e=>setSubject(e.target.value)} placeholder="যেমন: গণিত — অধ্যায় ৩"/>
- <div className="actions"><button className="primary" onClick={()=>setStatus(v=>v==="running"?"paused":"running")}>{status==="running"?<><Pause size={17}/> বিরতি নাও</>:<><Play size={17}/> {status==="paused"?"আবার শুরু":"শুরু করো"}</>}</button><button className="secondary" onClick={reset}><RotateCcw size={16}/> রিসেট</button></div><div className="foot">✓ অগ্রগতি এই ডিভাইসে সংরক্ষিত <span>{supabase?"☁ ক্লাউড প্রস্তুত":"◉ লোকাল মোড"}</span></div></article>
- <aside><div className="glass quote"><span className="eyebrow">TODAY'S REMINDER</span><h2>একবারে একটি কাজ।</h2><p>মনোযোগ ছড়িয়ে না দিয়ে, নিজের গতিতে এগিয়ে চলো।</p></div><div className="glass goal"><small>তোমার আজকের লক্ষ্য</small><strong>০ <em>/ ৪ সেশন</em></strong><div className="bar"><i/></div><p>প্রথম সেশন শুরু করলেই অগ্রগতি দেখা যাবে।</p></div><div className="mini">✧ <span><b>২৫ মিনিট ফোকাস</b><small>৫ মিনিট বিরতি</small></span></div></aside></section><footer>FOCUSFLOW ULTRA · BUILT FOR DEEP WORK</footer><AnimatePresence>{toast&&<motion.div className="toast" initial={{opacity:0,y:15}} animate={{opacity:1,y:0}} exit={{opacity:0}}>{toast}</motion.div>}</AnimatePresence></main>
+import { useEffect, useRef, useState } from "react";
+import type { User } from "@supabase/supabase-js";
+import { AnimatePresence, motion } from "framer-motion";
+import { BookOpen, Coffee, Moon, Pause, Play, RotateCcw, Sparkles, Sun, UserRound } from "lucide-react";
+import { supabase } from "./lib/supabase";
+import LoginCard from "./components/auth/LoginCard";
+type Mode = "focus" | "break";
+type Status = "idle" | "running" | "paused";
+const storageKey = "focusflow.timer.v4";
+type Saved = { mode?: Mode; duration?: number; left?: number; subject?: string };
+export default function App() {
+  const [mode,setMode]=useState<Mode>("focus");
+  const [status,setStatus]=useState<Status>("idle");
+  const [duration,setDuration]=useState(1500);
+  const [left,setLeft]=useState(1500);
+  const [subject,setSubject]=useState("");
+  const [dark,setDark]=useState(true);
+  const [toast,setToast]=useState("");
+  const [user,setUser]=useState<User|null>(null);
+  const [showLogin,setShowLogin]=useState(false);
+  const completionHandled=useRef(false);
+  useEffect(()=>{
+    try { const raw=localStorage.getItem(storageKey); if(raw){const s=JSON.parse(raw) as Saved;if(s.mode)setMode(s.mode);if(typeof s.duration==="number"&&s.duration>0)setDuration(s.duration);if(typeof s.left==="number"&&s.left>=0)setLeft(s.left);if(typeof s.subject==="string")setSubject(s.subject);} } catch { /* storage unavailable */ }
+  },[]);
+  useEffect(()=>{try{localStorage.setItem(storageKey,JSON.stringify({mode,duration,left,subject} satisfies Saved));}catch{/* storage unavailable */}},[mode,duration,left,subject]);
+  useEffect(()=>{
+    if(!supabase)return;
+    void supabase.auth.getUser().then(({data})=>setUser(data.user));
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>setUser(session?.user??null));
+    return ()=>subscription.unsubscribe();
+  },[]);
+  useEffect(()=>{
+    if(status!=="running")return;
+    const id=window.setInterval(()=>setLeft(value=>Math.max(0,value-1)),1000);
+    return ()=>window.clearInterval(id);
+  },[status]);
+  useEffect(()=>{
+    if(status!=="running"||left!==0||completionHandled.current)return;
+    completionHandled.current=true;
+    setStatus("idle");
+    if(mode==="focus"){
+      setToast("দারুণ! ফোকাস সেশন শেষ হয়েছে। ৫ মিনিট বিরতি নাও।");
+      if(supabase&&user){
+        const endedAt=new Date().toISOString();
+        void supabase.from("ff_sessions").insert({user_id:user.id,session_type:"focus",subject,planned_seconds:duration,focus_seconds:duration,started_at:new Date(Date.now()-duration*1000).toISOString(),ended_at:endedAt,completed:true}).then(({error})=>{if(error)setToast("সেশন শেষ হয়েছে, তবে ক্লাউডে সেভ হয়নি। পরে আবার চেষ্টা করো।");});
+      }
+      setMode("break");setDuration(300);setLeft(300);
+    } else {
+      setToast("বিরতি শেষ। আবার মনোযোগে ফিরি!");
+      setMode("focus");setDuration(1500);setLeft(1500);
+    }
+  },[left,status,mode,duration,subject,user]);
+  useEffect(()=>{if(!toast)return;const id=window.setTimeout(()=>setToast(""),5000);return()=>window.clearTimeout(id)},[toast]);
+  const progress=duration>0?1-left/duration:0;
+  const format=(seconds:number)=>`${String(Math.floor(seconds/60)).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`;
+  function choose(minutes:number){const seconds=Math.min(10800,Math.max(60,Math.round(minutes*60)));completionHandled.current=false;setDuration(seconds);setLeft(seconds);setStatus("idle");}
+  function toggle(){if(status==="running"){setStatus("paused");return;}completionHandled.current=false;setStatus("running");}
+  function reset(){completionHandled.current=false;setLeft(duration);setStatus("idle");}
+  async function signOut(){if(!supabase)return;const {error}=await supabase.auth.signOut();if(error)setToast("সাইন আউট করা যায়নি। আবার চেষ্টা করো।");}
+  return <main className={dark?"app dark":"app light"}>
+    <div className="glow glow-a"/><div className="glow glow-b"/>
+    <header><a className="brand" href="/" aria-label="FocusFlow home"><span className="brand-icon"><Sparkles size={19}/></span>FocusFlow <b>ULTRA</b></a>
+      <div className="right"><span className="guest">● {user?user.email??"সাইন ইন করা হয়েছে":"অতিথি মোড · অফলাইনেও চলে"}</span>
+      {user?<button className="account-button" onClick={()=>void signOut()} aria-label="সাইন আউট"><UserRound size={17}/> বের হও</button>:<button className="account-button" onClick={()=>setShowLogin(true)}><UserRound size={17}/> সাইন ইন</button>}
+      <button className="icon" aria-label="থিম পরিবর্তন" onClick={()=>setDark(v=>!v)}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button></div>
+    </header>
+    <section className="intro"><span className="eyebrow">✦ YOUR PERSONAL STUDY SPACE</span><h1>নিজের ছন্দে পড়ো,<br/>মনোযোগ ধরে রাখো</h1><p>আজকের ছোট্ট অগ্রগতিই আগামীকালের বড় সাফল্য।</p></section>
+    <section className="layout"><article className="timer glass">
+      <div className="switch"><button className={mode==="focus"?"chosen":""} onClick={()=>{setMode("focus");choose(25)}}><BookOpen size={15}/> ফোকাস</button><button className={mode==="break"?"chosen":""} onClick={()=>{setMode("break");choose(5)}}><Coffee size={15}/> বিরতি</button></div>
+      <div className="dial"><svg viewBox="0 0 260 260" role="img" aria-label={`সময় বাকি ${format(left)}`}><circle className="track" cx="130" cy="130" r="112"/><circle className="progress" cx="130" cy="130" r="112" strokeDasharray={703.7} strokeDashoffset={703.7*(1-progress)}/><circle className="tip" cx="130" cy="18" r="5"/></svg><div className="readout"><small>{mode==="focus"?"এখন মনোযোগের সময়":"একটু বিশ্রাম নাও"}</small><strong>{format(left)}</strong><span>{status==="running"?"চলছে":status==="paused"?"বিরতিতে":"প্রস্তুত"}</span></div></div>
+      <div className="presets">{[15,25,45,60].map(n=><button key={n} className={duration===n*60?"active":""} onClick={()=>{setMode("focus");choose(n)}}>{n} মিনিট</button>)}</div>
+      <label className="subject-label" htmlFor="subject">আজ কী পড়বে?</label><input id="subject" value={subject} maxLength={80} onChange={e=>setSubject(e.target.value)} placeholder="যেমন: গণিত — অধ্যায় ৩"/>
+      <div className="actions"><button className="primary" onClick={toggle}>{status==="running"?<><Pause size={17}/> বিরতি নাও</>:<><Play size={17}/> {status==="paused"?"আবার শুরু":"শুরু করো"}</>}</button><button className="secondary" onClick={reset}><RotateCcw size={16}/> রিসেট</button></div>
+      <div className="foot">✓ অগ্রগতি এই ডিভাইসে সংরক্ষিত <span>{user?"☁ ক্লাউড সিঙ্ক চালু":supabase?"◉ অতিথি মোড":"◉ লোকাল মোড"}</span></div>
+    </article>
+    <aside><div className="glass quote"><span className="eyebrow">TODAY'S REMINDER</span><h2>একবারে একটি কাজ।</h2><p>মনোযোগ ছড়িয়ে না দিয়ে, নিজের গতিতে এগিয়ে চলো।</p></div><div className="glass goal"><small>তোমার আজকের লক্ষ্য</small><strong>০ <em>/ ৪ সেশন</em></strong><div className="bar"><i/></div><p>প্রথম সেশন শুরু করলেই অগ্রগতি দেখা যাবে।</p></div><div className="mini">✧ <span><b>২৫ মিনিট ফোকাস</b><small>৫ মিনিট বিরতি</small></span></div></aside></section>
+    <footer>FOCUSFLOW ULTRA · BUILT FOR DEEP WORK</footer>
+    <AnimatePresence>{toast&&<motion.div className="toast" role="status" initial={{opacity:0,y:15}} animate={{opacity:1,y:0}} exit={{opacity:0}}>{toast}</motion.div>}</AnimatePresence>
+    {showLogin&&<LoginCard onClose={()=>setShowLogin(false)}/>}
+  </main>;
 }
