@@ -7,7 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.svg"],
+      includeAssets: ["favicon.svg", "push-sw.js"],
       manifest: {
         name: "FocusFlow Ultra",
         short_name: "FocusFlow",
@@ -21,6 +21,7 @@ export default defineConfig({
         shortcuts: [{ name: "ফোকাস টাইমার", short_name: "Timer", url: "/", icons: [{ src: "/favicon.svg", sizes: "any" }] }]
       },
       workbox: {
+        importScripts: ["/push-sw.js"],
         navigateFallback: "/index.html",
         globPatterns: ["**/*.{js,css,html,svg,woff2}"],
         runtimeCaching: [
