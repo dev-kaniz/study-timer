@@ -6,6 +6,7 @@ import { supabase } from "./lib/supabase";
 import LoginCard from "./components/auth/LoginCard";
 import { enablePushNotifications } from "./lib/push";
 import StudyPlayer from "./components/player/StudyPlayer";
+import StatsPanel from "./components/stats/StatsPanel";
 type Mode = "focus" | "break";
 type Status = "idle" | "running" | "paused";
 const storageKey = "focusflow.timer.v4";
@@ -91,6 +92,7 @@ export default function App() {
     </article>
     <aside><div className="glass quote"><span className="eyebrow">TODAY'S REMINDER</span><h2>একবারে একটি কাজ।</h2><p>মনোযোগ ছড়িয়ে না দিয়ে, নিজের গতিতে এগিয়ে চলো।</p></div><div className="glass goal"><small>তোমার আজকের লক্ষ্য</small><strong>০ <em>/ ৪ সেশন</em></strong><div className="bar"><i/></div><p>প্রথম সেশন শুরু করলেই অগ্রগতি দেখা যাবে।</p></div><div className="mini">✧ <span><b>২৫ মিনিট ফোকাস</b><small>৫ মিনিট বিরতি</small></span></div></aside></section>
     <StudyPlayer/>
+    <StatsPanel userId={user?.id ?? null}/>
     <footer>FOCUSFLOW ULTRA · BUILT FOR DEEP WORK</footer>
     <AnimatePresence>{toast&&<motion.div className="toast" role="status" initial={{opacity:0,y:15}} animate={{opacity:1,y:0}} exit={{opacity:0}}>{toast}</motion.div>}</AnimatePresence>
     {showLogin&&<LoginCard onClose={()=>setShowLogin(false)}/>}
