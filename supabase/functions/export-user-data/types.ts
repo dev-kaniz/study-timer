@@ -1,0 +1,1 @@
+export type ExportBundle = { profile: unknown; settings: unknown; sessions: unknown[]; playlists: unknown[]; videos: unknown[]; queue: unknown[]; favorites: unknown[]; dailyStats: unknown[]; achievements: unknown[] };
