@@ -44,6 +44,7 @@ export default function App() {
       if(supabase&&user){
         const endedAt=new Date().toISOString();
         void supabase.from("ff_sessions").insert({user_id:user.id,session_type:"focus",subject,planned_seconds:duration,focus_seconds:duration,started_at:new Date(Date.now()-duration*1000).toISOString(),ended_at:endedAt,completed:true}).then(({error})=>{if(error)setToast("সেশন শেষ হয়েছে, তবে ক্লাউডে সেভ হয়নি। পরে আবার চেষ্টা করো।");});
+        void supabase.auth.getSession().then(({data})=>{const accessToken=data.session?.access_token;if(!accessToken)return;return fetch("/api/push/send",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},body:JSON.stringify({title:"FocusFlow",body:"তোমার ফোকাস সেশন শেষ হয়েছে। ৫ মিনিট বিরতি নাও।",url:"/"})});}).catch(()=>{/* push is optional; session remains saved */});
       }
       setMode("break");setDuration(300);setLeft(300);
     } else {
