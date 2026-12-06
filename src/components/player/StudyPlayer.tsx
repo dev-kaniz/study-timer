@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { Bookmark, ChevronDown, Maximize2, Pause, Play, Plus, Shuffle, SkipForward, Trash2, Volume2, X } from "lucide-react";
 
 type QueueItem = { id: string; title: string };
@@ -145,7 +146,7 @@ export default function StudyPlayer() {
     if (!videoId) return;
     setLibrary((old) => old.includes(videoId) ? old.filter((id) => id !== videoId) : [...old, videoId]);
   }
-  function dragStart(event: React.PointerEvent<HTMLDivElement>) {
+  function dragStart(event: ReactPointerEvent<HTMLDivElement>) {
     dragRef.current = { x: offset.x, y: offset.y, startX: event.clientX, startY: event.clientY };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
