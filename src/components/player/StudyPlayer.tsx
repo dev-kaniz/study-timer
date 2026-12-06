@@ -133,7 +133,7 @@ export default function StudyPlayer() {
   function shuffleQueue() {
     setQueue((old) => {
       const copy = [...old];
-      for (let i = copy.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [copy[i], copy[j]] = [copy[j], copy[i]]; }
+      for (let i = copy.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); const left = copy[i]; const right = copy[j]; if (left && right) { copy[i] = right; copy[j] = left; } }
       return copy;
     });
   }
