@@ -10,7 +10,7 @@ export default function LoginCard({ onClose }: Props) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setMessage("সঠিক ইমেইল ঠিকানা দাও।"); return; }
     setBusy(true); setMessage("");
     try {
-      const {error}=await supabase.auth.signInWithOtp({email:email.trim(),options:{emailRedirectTo:window.location.origin}});
+      const {error}=await supabase.auth.signInWithOtp({email:email.trim(),options:{emailRedirectTo:window.location.origin,data:{app:"focusflow"}}});
       if(error) throw error;
       setMessage("ইমেইলে লগইন লিংক পাঠানো হয়েছে। ইনবক্স দেখো।");
     } catch(error) { setMessage(error instanceof Error?error.message:"লগইন করা যায়নি। আবার চেষ্টা করো।"); }
