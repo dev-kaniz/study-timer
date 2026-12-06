@@ -1,0 +1,22 @@
+project_id = "focusflow-ultra"
+
+[api]
+enabled = true
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["https://focusflow-ultra-studytube.vercel.app", "https://focusflow-ultra-git-build-focusflow-v4-studytube.vercel.app"]
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+secure_password_change = true
+
+[functions]
+verify_jwt = true
