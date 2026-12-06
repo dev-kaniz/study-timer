@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Award, Flame, Timer, TrendingUp } from "lucide-react";
+import { Award, Download, Flame, Timer, TrendingUp } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 type Props={userId:string|null};
 type Summary={focus_seconds:number;completed_sessions:number;active_days:number};
@@ -11,6 +11,8 @@ export default function StatsPanel({userId}:Props){
  const [days,setDays]=useState<Day[]>([]);
  const [achievements,setAchievements]=useState<Achievement[]>([]);
  const [loading,setLoading]=useState(false);
+ const [exporting,setExporting]=useState(false);
+ const [exportMessage,setExportMessage]=useState("");
  useEffect(()=>{
   if(!supabase||!userId){setSummary(empty);setDays([]);setAchievements([]);return;}
   let active=true;setLoading(true);
@@ -32,6 +34,20 @@ export default function StatsPanel({userId}:Props){
   }).catch(()=>{if(active)setLoading(false);});
   return ()=>{active=false;};
  },[userId]);
+ async function exportData(format:"json"|"csv"){
+  if(!supabase||!userId)return;
+  setExporting(true);setExportMessage("");
+  try{
+   const {data,error}=await supabase.functions.invoke("export-user-data",{body:{format}});
+   if(error)throw error;
+   const content=typeof data==="string"?data:JSON.stringify(data,null,2);
+   const blob=new Blob([content],{type:format==="csv"?"text/csv;charset=utf-8":"application/json;charset=utf-8"});
+   const objectUrl=URL.createObjectURL(blob);
+   const anchor=document.createElement("a");anchor.href=objectUrl;anchor.download="focusflow-export-"+new Date().toISOString().slice(0,10)+"."+format;anchor.click();
+   URL.revokeObjectURL(objectUrl);setExportMessage("ডেটা এক্সপোর্ট প্রস্তুত।");
+  }catch(error){setExportMessage(error instanceof Error?error.message:"এক্সপোর্ট করা যায়নি।");}
+  finally{setExporting(false);}
+ }
  const hours=(summary.focus_seconds/3600).toFixed(1);
  const week=days.filter(d=>{const date=new Date(d.day+"T00:00:00Z");const now=new Date();const diff=(now.getTime()-date.getTime())/86400000;return diff>=0&&diff<7;});
  const max=Math.max(1,...week.map(d=>d.focus_minutes));
@@ -43,6 +59,7 @@ export default function StatsPanel({userId}:Props){
    <article><Flame size={18}/><strong>{summary.active_days}</strong><span>সক্রিয় দিন</span></article>
   </div>
   <div className="weekly-card"><strong>এই সপ্তাহের ফোকাস</strong><div className="weekly-bars">{Array.from({length:7},(_,index)=>{const date=new Date();date.setUTCHours(0,0,0,0);date.setUTCDate(date.getUTCDate()-(6-index));const key=date.toISOString().slice(0,10);const value=week.find(d=>d.day===key)?.focus_minutes??0;return <div className="weekly-day" key={key}><span className="bar-value">{value?value+"m":""}</span><i style={{height:Math.max(5,(value/max)*76)+"px"}}/><small>{["রবি","সোম","মঙ্গল","বুধ","বৃহঃ","শুক্র","শনি"][date.getUTCDay()]}</small></div>;})}</div></div>
+  <div className="export-actions">{userId&&<><button disabled={exporting} onClick={()=>void exportData("json")}><Download size={14}/> JSON এক্সপোর্ট</button><button disabled={exporting} onClick={()=>void exportData("csv")}><Download size={14}/> CSV এক্সপোর্ট</button></>}{exportMessage&&<small role="status">{exportMessage}</small>}</div>
   <div className="achievements-card"><div className="achievements-heading"><Award size={17}/><strong>অর্জনসমূহ</strong></div><div className="achievement-list">{achievements.map(item=><div key={item.code} className={item.unlocked?"achievement unlocked":"achievement"}><span>{item.unlocked?"🏅":"🔒"}</span><div><b>{item.title_bn}</b><small>{item.description_bn}</small></div></div>)}</div></div>
  </section>;
 }
