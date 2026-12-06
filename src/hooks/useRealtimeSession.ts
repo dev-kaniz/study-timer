@@ -23,8 +23,9 @@ export function useRealtimeSession(userId: string | null, state: TimerSyncState,
   const skipBroadcast = useRef(false);
   useEffect(() => { callbackRef.current = onRemote; }, [onRemote]);
   useEffect(() => {
-    if (!supabase || !userId) { channelRef.current = null; setDeviceCount(1); return; }
-    const channel = supabase.channel("ff-user-" + userId, { config: { private: true, presence: { key: deviceId } } });
+    const client = supabase;
+    if (!client || !userId) { channelRef.current = null; setDeviceCount(1); return; }
+    const channel = client.channel("ff-user-" + userId, { config: { private: true, presence: { key: deviceId } } });
     channel.on("broadcast", { event: "timer-state" }, (message) => {
       if (!isRemotePayload(message.payload) || message.payload.deviceId === deviceId) return;
       skipBroadcast.current = true;
@@ -35,7 +36,7 @@ export function useRealtimeSession(userId: string | null, state: TimerSyncState,
     void channel.subscribe(async (status) => {
       if (status === "SUBSCRIBED") await channel.track({ deviceId, connectedAt: new Date().toISOString() });
     });
-    return () => { channelRef.current = null; void supabase.removeChannel(channel); };
+    return () => { channelRef.current = null; void client.removeChannel(channel); };
   }, [userId, deviceId]);
   useEffect(() => {
     const channel = channelRef.current;
