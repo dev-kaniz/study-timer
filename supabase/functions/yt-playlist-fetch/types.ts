@@ -1,0 +1,1 @@
+export type YouTubePage={items:unknown[];nextPageToken?:string;pageInfo?:{totalResults:number;resultsPerPage:number}};
