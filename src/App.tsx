@@ -34,6 +34,14 @@ export default function App() {
     return ()=>subscription.unsubscribe();
   },[]);
   useEffect(()=>{
+    if(!supabase||!user)return;
+    const metadata=user.user_metadata;
+    const displayName=typeof metadata.full_name==="string"?metadata.full_name:typeof metadata.name==="string"?metadata.name:"";
+    const avatarUrl=typeof metadata.avatar_url==="string"?metadata.avatar_url:null;
+    void supabase.from("ff_profiles").upsert({id:user.id,display_name:displayName,avatar_url:avatarUrl,locale:"bn"},{onConflict:"id"});
+    void supabase.from("ff_settings").upsert({user_id:user.id},{onConflict:"user_id"});
+  },[user?.id]);
+  useEffect(()=>{
     if(status!=="running")return;
     const id=window.setInterval(()=>setLeft(value=>Math.max(0,value-1)),1000);
     return ()=>window.clearInterval(id);
