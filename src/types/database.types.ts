@@ -312,6 +312,37 @@ export type Database = {
         }
         Relationships: []
       }
+      ff_push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ff_queue_items: {
         Row: {
           created_at: string
@@ -890,6 +921,10 @@ export type Database = {
       ff_cleanup_old_sessions: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      ff_consume_rate_limit: {
+        Args: { p_bucket: string; p_limit: number; p_window_seconds: number }
+        Returns: boolean
       }
       ff_get_streak_calendar: {
         Args: { p_year: number }
