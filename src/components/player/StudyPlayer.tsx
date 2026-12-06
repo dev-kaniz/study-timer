@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
+import { supabase } from "../../lib/supabase";
 import { Bookmark, ChevronDown, Maximize2, Pause, Play, Plus, Shuffle, SkipForward, Trash2, Volume2, X } from "lucide-react";
 
 type QueueItem = { id: string; title: string };
@@ -58,6 +59,8 @@ function loadYouTubeApi(): Promise<YTNamespace> {
     }
   });
 }
+function parsePlaylistId(input:string):string|null{try{const url=new URL(input.trim());const id=url.searchParams.get("list");return id&&/^[A-Za-z0-9_-]{10,80}$/.test(id)?id:null;}catch{return /^[A-Za-z0-9_-]{10,80}$/.test(input.trim())?input.trim():null;}}
+type PlaylistItem={snippet?:{title?:string};contentDetails?:{videoId?:string}};
 function timeLabel(seconds: number): string {
   const value = Math.max(0, Math.floor(seconds));
   return String(Math.floor(value / 60)).padStart(2, "0") + ":" + String(value % 60).padStart(2, "0");
@@ -121,9 +124,21 @@ export default function StudyPlayer() {
     return () => window.clearTimeout(id);
   }, [cinema, controlsVisible]);
   function revealControls() { setControlsVisible(true); }
-  function addVideo() {
+  async function addVideo() {
+    const playlistId=parsePlaylistId(input);
+    if(playlistId){
+      if(!supabase){setError("প্লেলিস্ট আনতে ক্লাউড সংযোগ দরকার।");return;}
+      setError("প্লেলিস্ট লোড হচ্ছে…");
+      const {data,error:fetchError}=await supabase.functions.invoke("yt-playlist-fetch",{body:{playlistId,maxResults:50}});
+      if(fetchError){setError(fetchError.message.includes("YOUTUBE_NOT_CONFIGURED")?"YouTube API key এখনো সংযুক্ত হয়নি।":"প্লেলিস্ট লোড করা যায়নি।");return;}
+      const result=data as {items?:PlaylistItem[]};
+      const items=(result.items??[]).flatMap(item=>{const id=item.contentDetails?.videoId;if(!id)return[];return[{id,title:item.snippet?.title??("YouTube video · "+id)}];});
+      setQueue(old=>{const existing=new Set(old.map(item=>item.id));return [...old,...items.filter(item=>!existing.has(item.id))];});
+      if(!videoId&&items[0])setVideoId(items[0].id);
+      setInput("");setError(items.length?items.length+"টি ভিডিও queue-তে যোগ হয়েছে।":"এই প্লেলিস্টে ভিডিও পাওয়া যায়নি।");return;
+    }
     const id = parseVideoId(input);
-    if (!id) { setError("সঠিক YouTube ভিডিও URL বা ১১ অক্ষরের Video ID দাও।"); return; }
+    if (!id) { setError("সঠিক YouTube ভিডিও URL, playlist URL বা ID দাও।"); return; }
     setError("");
     setQueue((old) => old.some((item) => item.id === id) ? old : [...old, { id, title: "YouTube video · " + id }]);
     if (!videoId) setVideoId(id);
@@ -157,7 +172,7 @@ export default function StudyPlayer() {
   function dragEnd() { dragRef.current = null; }
   return <section className="study-panel">
     <div className="study-panel-head"><div><span className="eyebrow">STUDY PLAYER</span><h2>তোমার পড়ার ভিডিও</h2><p>ভিডিও যোগ করো, নিজের queue তৈরি করো, আর মনোযোগ ধরে রাখো।</p></div><span className="privacy-pill">YouTube embed</span></div>
-    <div className="video-add-row"><input aria-label="YouTube video URL" value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") addVideo(); }} placeholder="YouTube ভিডিও URL বা ID পেস্ট করো"/><button onClick={addVideo}><Plus size={16}/> যোগ করো</button></div>
+    <div className="video-add-row"><input aria-label="YouTube video URL" value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") addVideo(); }} placeholder="YouTube ভিডিও বা playlist URL পেস্ট করো"/><button onClick={()=>void addVideo()}><Plus size={16}/> যোগ করো</button></div>
     {error && <p className="player-error" role="status">{error}</p>}
     {videoId && <div className={"floating-player " + (cinema ? "cinema " : "") + (controlsVisible ? "controls-visible" : "controls-hidden")} style={{ transform: "translate(" + offset.x + "px," + offset.y + "px)" }} onMouseMove={revealControls} onTouchStart={revealControls}>
       <div className="floating-head" onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd}><span>FOCUSFLOW PLAYER · {videoId}</span><div><button aria-label="Player ছোট করো" onClick={() => setCollapsed((v) => !v)}><ChevronDown size={15}/></button><button aria-label="Player বন্ধ করো" onClick={() => { setVideoId(null); setIsPlaying(false); }}><X size={15}/></button></div></div>
