@@ -1,0 +1,2 @@
+import {z} from "npm:zod@3.24.2";
+export const requestSchema=z.object({query:z.string().trim().min(1).max(120),maxResults:z.number().int().min(1).max(20).default(20),pageToken:z.string().max(500).optional()}).strict();
