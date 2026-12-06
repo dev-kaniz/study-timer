@@ -1,0 +1,1 @@
+export type DeleteResult = { deleted: boolean; userId: string };
