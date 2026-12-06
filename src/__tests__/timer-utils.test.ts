@@ -1,0 +1,3 @@
+import {describe,expect,it} from "vitest";
+import {clampDurationSeconds,formatDuration,progressRatio} from "../lib/timer-utils";
+describe("timer utilities",()=>{it("clamps timer durations",()=>{expect(clampDurationSeconds(0)).toBe(60);expect(clampDurationSeconds(99999)).toBe(10800);});it("formats mm:ss",()=>{expect(formatDuration(1500)).toBe("25:00");expect(formatDuration(61)).toBe("01:01");});it("bounds progress",()=>{expect(progressRatio(100,50)).toBe(.5);expect(progressRatio(0,0)).toBe(0);});});
